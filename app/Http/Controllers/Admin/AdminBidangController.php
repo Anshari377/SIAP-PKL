@@ -19,6 +19,7 @@ class AdminBidangController extends Controller
         $divisions = $this->withQuota(
             $this->queryFor(request()->user())
                 ->with([
+                    'agency',
                     'positions',
                     'applications' => fn ($query) => $query->active()->excludeDummy()->withCount('members'),
                 ])
@@ -75,7 +76,7 @@ class AdminBidangController extends Controller
             }
         });
 
-        return to_route('admin.bidang.index')->with('success', 'Bidang berhasil dibuat.');
+        return to_route('admin.bidang.index')->with('success', 'Bidang berhasil ditambahkan.');
     }
 
     public function show($bidang)
@@ -85,6 +86,7 @@ class AdminBidangController extends Controller
         $division = $this->withQuota(
             $this->queryFor(request()->user())
                 ->with([
+                    'agency',
                     'positions',
                     'applications' => fn ($query) => $query->active()->excludeDummy()->withCount('members'),
                 ])
@@ -96,7 +98,7 @@ class AdminBidangController extends Controller
 
     public function edit($bidang)
     {
-        $division = $this->queryFor(request()->user())->with('positions')->findOrFail($bidang);
+        $division = $this->queryFor(request()->user())->with(['agency', 'positions'])->findOrFail($bidang);
 
         return Inertia::render('Admin/Bidang/Edit', ['activeNav' => 'admin.bidang', 'bidang' => $division]);
     }
@@ -170,13 +172,17 @@ class AdminBidangController extends Controller
             }
         });
 
-        return to_route('admin.bidang.show', $division)->with('success', 'Bidang berhasil diperbarui.');
+        return to_route('admin.bidang.show', $division)->with('success', 'Data bidang berhasil diubah.');
     }
 
     public function destroy(Request $request, $bidang)
     {
         $division = $this->queryFor($request->user())->findOrFail($bidang);
-        abort_if($division->applications()->excludeDummy()->exists(), 422, 'Bidang yang sudah memiliki pengajuan tidak dapat dihapus.');
+
+        if ($division->applications()->excludeDummy()->exists()) {
+            return back()->with('error', 'Bidang yang sudah memiliki pengajuan tidak dapat dihapus.');
+        }
+
         $division->delete();
 
         return to_route('admin.bidang.index')->with('success', 'Bidang berhasil dihapus.');
@@ -185,12 +191,12 @@ class AdminBidangController extends Controller
     private function queryFor($user)
     {
         if ($user->hasRole('super_admin')) {
-            return Division::query();
+            return Division::query()->whereHas('agency');
         }
 
         return $user->agency_id
-            ? Division::query()->where('agency_id', $user->agency_id)
-            : Division::query()->whereNull('agency_id');
+            ? Division::query()->where('agency_id', $user->agency_id)->whereHas('agency')
+            : Division::query()->whereNull('agency_id')->whereHas('agency');
     }
 
     private function withQuota($divisions)

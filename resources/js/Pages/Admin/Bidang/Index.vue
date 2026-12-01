@@ -37,9 +37,18 @@ const statusLabel = (status) => {
     }
 };
 
+const deletingId = ref(null);
+
 const handleDelete = (item) => {
+    if (deletingId.value) return;
     if (confirm(`Hapus bidang "${item.nama}"?`)) {
-        router.delete(route('admin.bidang.destroy', item.id));
+        deletingId.value = item.id;
+        router.delete(route('admin.bidang.destroy', item.id), {
+            preserveScroll: true,
+            onFinish: () => {
+                deletingId.value = null;
+            },
+        });
     }
 };
 </script>
@@ -131,8 +140,12 @@ const handleDelete = (item) => {
                                 <Link :href="route('admin.bidang.edit', item.id)" class="btn-secondary px-3 py-1.5 text-xs whitespace-nowrap shrink-0">
                                     Edit
                                 </Link>
-                                <button @click="handleDelete(item)" class="btn-danger px-3 py-1.5 text-xs whitespace-nowrap shrink-0">
-                                    Hapus
+                                <button
+                                    @click="handleDelete(item)"
+                                    :disabled="deletingId === item.id"
+                                    class="btn-danger px-3 py-1.5 text-xs whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    {{ deletingId === item.id ? 'Menghapus...' : 'Hapus' }}
                                 </button>
                             </div>
                         </div>

@@ -76,7 +76,7 @@ class UndanganController extends Controller
             ]);
         }
 
-        return redirect()->back()->with('success', "Undangan berhasil dikirim ke {$user->email}.");
+        return redirect()->back()->with('success', "Undangan admin berhasil dikirim ke {$user->email}.");
     }
 
     public function destroy(User $user, Request $request)
@@ -94,6 +94,6 @@ class UndanganController extends Controller
         $user->removeRole('agency_admin');
         $user->update(['agency_id' => null]);
 
-        return redirect()->back()->with('success', "Akses/undangan admin untuk {$user->email} telah dicabut.");
+        return redirect()->back()->with('success', "Undangan admin untuk {$user->email} dibatalkan.");
     }
 }

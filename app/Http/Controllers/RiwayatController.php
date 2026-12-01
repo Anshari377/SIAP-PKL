@@ -12,6 +12,8 @@ class RiwayatController extends Controller
     {
         Application::syncCompletedApplications();
 
+        $this->flashApplicationDecision($request);
+
         $riwayat = Application::with(['division', 'position'])
             ->where('user_id', $request->user()->id)
             ->latest()
@@ -36,5 +38,31 @@ class RiwayatController extends Controller
             'activeNav' => 'riwayat',
             'riwayat' => $riwayat,
         ]);
+    }
+
+    private function flashApplicationDecision(Request $request): void
+    {
+        $application = Application::query()
+            ->where('user_id', $request->user()->id)
+            ->whereIn('status', ['accepted', 'rejected'])
+            ->latest('updated_at')
+            ->first();
+
+        if (! $application) {
+            return;
+        }
+
+        $key = $application->id.':'.$application->status.':'.optional($application->updated_at)->timestamp;
+
+        if ($request->session()->get('last_application_decision_notified') === $key) {
+            return;
+        }
+
+        $request->session()->put('last_application_decision_notified', $key);
+
+        $request->session()->now(
+            $application->status === 'accepted' ? 'success' : 'error',
+            $application->status === 'accepted' ? 'Pengajuan Anda diterima.' : 'Pengajuan Anda ditolak.'
+        );
     }
 }

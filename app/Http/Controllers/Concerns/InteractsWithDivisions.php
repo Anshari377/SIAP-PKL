@@ -17,6 +17,7 @@ trait InteractsWithDivisions
         $tanggalSelesai = $request->input('tanggal_selesai');
 
         return Division::query()
+            ->whereHas('agency')
             ->with(['positions', 'agency'])
             ->with(['applications' => fn ($query) => $this->applyAcceptedQuotaFilter($query, $tanggalMulai, $tanggalSelesai)->withCount('members')])
             ->get()

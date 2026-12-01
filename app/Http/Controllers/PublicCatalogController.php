@@ -44,6 +44,7 @@ class PublicCatalogController extends Controller
                 'agency',
                 'applications' => fn ($query) => $this->applyAcceptedQuotaFilter($query, $tanggalMulai, $tanggalSelesai)->withCount('members'),
             ])
+            ->whereHas('agency')
             ->where('slug', $division)
             ->firstOrFail();
 

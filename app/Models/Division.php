@@ -23,7 +23,7 @@ class Division extends Model
 
     public function getInstansiAttribute($value): string
     {
-        return $this->agency?->name ?? (string) $value;
+        return $this->agency?->name ?? '';
     }
 
     public function positions(): HasMany

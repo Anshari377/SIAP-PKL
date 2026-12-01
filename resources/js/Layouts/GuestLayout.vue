@@ -1,5 +1,6 @@
 <script setup>
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import FlashToast from '@/Components/FlashToast.vue';
 import { Link } from '@inertiajs/vue3';
 </script>
 
@@ -18,5 +19,6 @@ import { Link } from '@inertiajs/vue3';
         >
             <slot />
         </div>
+        <FlashToast />
     </div>
 </template>

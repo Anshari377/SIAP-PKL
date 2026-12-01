@@ -1,5 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import FlashToast from '@/Components/FlashToast.vue';
 </script>
 
 <template>
@@ -38,5 +39,6 @@ import { Link } from '@inertiajs/vue3';
                 © 2026 Dinas Komunikasi dan Informatika Samarinda Kota. All rights reserved.
             </div>
         </footer>
+        <FlashToast />
     </div>
 </template>

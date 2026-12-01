@@ -48,7 +48,7 @@ const closeCompleteModal = () => {
 };
 
 const confirmComplete = () => {
-    if (!selectedPeserta.value) return;
+    if (isSubmitting.value || !selectedPeserta.value) return;
     isSubmitting.value = true;
     router.patch(
         route('admin.peserta.complete', selectedPeserta.value.application_id),
@@ -56,7 +56,11 @@ const confirmComplete = () => {
         {
             preserveScroll: true,
             onSuccess: () => {
-                closeCompleteModal();
+                showCompleteModal.value = false;
+                selectedPeserta.value = null;
+            },
+            onError: () => {
+                isSubmitting.value = false;
             },
             onFinish: () => {
                 isSubmitting.value = false;
@@ -191,8 +195,20 @@ const filteredPeserta = computed(() => {
 
         <!-- Modal Konfirmasi Selesaikan PKL -->
         <Modal :show="showCompleteModal" max-width="md" @close="closeCompleteModal">
-            <div class="p-6 sm:p-8">
-                <div class="flex items-center gap-3">
+            <div class="relative p-6 sm:p-8">
+                <button
+                    type="button"
+                    class="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg text-ink-500 transition hover:bg-ink-100 hover:text-ink-800 disabled:cursor-not-allowed disabled:opacity-50"
+                    :disabled="isSubmitting"
+                    aria-label="Tutup"
+                    title="Tutup"
+                    @click="closeCompleteModal"
+                >
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+                <div class="flex items-center gap-3 pr-8">
                     <div class="grid h-12 w-12 place-items-center rounded-full bg-forest-100 text-forest-700">
                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />

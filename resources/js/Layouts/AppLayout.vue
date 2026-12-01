@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import FlashToast from '@/Components/FlashToast.vue';
 
 defineProps({ title: { type: String, default: '' } });
 
@@ -204,14 +205,9 @@ const current = page.props.activeNav ?? '';
             </header>
 
             <main class="flex-1 p-4 sm:p-6 min-w-0">
-                <div v-if="page.props.flash?.error" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 shadow-sm">
-                    {{ page.props.flash.error }}
-                </div>
-                <div v-if="page.props.flash?.success" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 shadow-sm">
-                    {{ page.props.flash.success }}
-                </div>
                 <slot />
             </main>
         </div>
+        <FlashToast />
     </div>
 </template>

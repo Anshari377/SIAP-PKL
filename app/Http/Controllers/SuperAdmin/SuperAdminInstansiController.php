@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Agency;
+use App\Models\Application;
 use App\Models\AuditLog;
 use App\Models\Division;
 use App\Models\User;
@@ -179,21 +180,32 @@ class SuperAdminInstansiController extends Controller
     {
         $agencyName = $agency->name;
 
-        // Unlink related divisions and users safely
-        Division::where('agency_id', $agency->id)->update(['agency_id' => null]);
-        User::where('agency_id', $agency->id)->update(['agency_id' => null]);
+        $hasApplications = Application::query()
+            ->whereHas('division', fn ($query) => $query->where('agency_id', $agency->id))
+            ->excludeDummy()
+            ->exists();
 
-        $agency->delete();
-
-        if ($request->user()) {
-            AuditLog::create([
-                'user_id' => $request->user()->id,
-                'user_nama' => $request->user()->name,
-                'aksi' => "Hapus Instansi ({$agencyName})",
-                'instansi' => $agencyName,
-                'ip_address' => $request->ip(),
-            ]);
+        if ($hasApplications) {
+            return redirect()->back()->with('error', "Instansi '{$agencyName}' tidak dapat dihapus karena masih memiliki pengajuan atau peserta PKL terkait.");
         }
+
+        DB::transaction(function () use ($request, $agency, $agencyName) {
+            $agency->divisions()->delete();
+
+            User::where('agency_id', $agency->id)->update(['agency_id' => null]);
+
+            $agency->delete();
+
+            if ($request->user()) {
+                AuditLog::create([
+                    'user_id' => $request->user()->id,
+                    'user_nama' => $request->user()->name,
+                    'aksi' => "Hapus Instansi ({$agencyName})",
+                    'instansi' => $agencyName,
+                    'ip_address' => $request->ip(),
+                ]);
+            }
+        });
 
         return redirect()->route('superadmin.instansi.index')->with('success', "Instansi '{$agencyName}' berhasil dihapus.");
     }
@@ -322,13 +334,16 @@ class SuperAdminInstansiController extends Controller
             ]);
         }
 
-        return redirect()->back()->with('success', "Bidang '{$division->nama}' berhasil diperbarui.");
+        return redirect()->back()->with('success', "Data bidang '{$division->nama}' berhasil diubah.");
     }
 
     public function destroyBidang(Request $request, Agency $agency, Division $division)
     {
         abort_if($division->agency_id !== $agency->id, 404);
-        abort_if($division->applications()->excludeDummy()->exists(), 422, 'Bidang yang sudah memiliki pengajuan tidak dapat dihapus.');
+
+        if ($division->applications()->excludeDummy()->exists()) {
+            return redirect()->back()->with('error', 'Bidang yang sudah memiliki pengajuan tidak dapat dihapus.');
+        }
 
         $nama = $division->nama;
         $division->delete();

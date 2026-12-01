@@ -16,6 +16,13 @@ class Agency extends Model
 
     protected $appends = ['maps_url'];
 
+    protected static function booted(): void
+    {
+        static::deleting(function (Agency $agency) {
+            $agency->divisions()->delete();
+        });
+    }
+
     public function getMapsUrlAttribute(): ?string
     {
         if ($this->maps_link) {

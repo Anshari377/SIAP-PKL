@@ -124,7 +124,7 @@ class Application extends Model
     ): array {
         static::syncCompletedApplications();
 
-        $division = Division::findOrFail($divisionId);
+        $division = Division::whereHas('agency')->findOrFail($divisionId);
         $quota = (int) $division->quota;
 
         $start = \Carbon\Carbon::parse($startDate)->startOfDay();
@@ -202,7 +202,7 @@ class Application extends Model
         ?int $quota = null
     ): ?string {
         if ($quota === null) {
-            $division = Division::findOrFail($divisionId);
+            $division = Division::whereHas('agency')->findOrFail($divisionId);
             $quota = (int) $division->quota;
         }
 

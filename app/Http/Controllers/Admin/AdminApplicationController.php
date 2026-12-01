@@ -44,7 +44,9 @@ class AdminApplicationController extends Controller
     {
         $application = $this->queryFor($request->user())->with(['division.agency', 'user'])->findOrFail($pengajuan->id);
 
-        abort_unless($application->status === 'pending', 422, 'Pengajuan ini sudah diproses.');
+        if ($application->status !== 'pending') {
+            return back()->with('error', 'Pengajuan ini sudah diproses.');
+        }
 
         $data = $request->validate([
             'status' => ['required', 'string', 'in:accepted,rejected,revision'],
@@ -118,7 +120,14 @@ class AdminApplicationController extends Controller
             }
         });
 
-        return back()->with('success', 'Status pengajuan berhasil diperbarui.');
+        $successMessage = match ($data['status']) {
+            'accepted' => 'Pengajuan berhasil diterima.',
+            'rejected' => 'Pengajuan berhasil ditolak.',
+            'revision' => 'Permintaan revisi berhasil dikirim.',
+            default => 'Status pengajuan berhasil diperbarui.',
+        };
+
+        return back()->with('success', $successMessage);
     }
 
     public function document(Request $request, Application $pengajuan)
@@ -195,18 +204,36 @@ class AdminApplicationController extends Controller
 
     public function completeParticipant(Request $request, Application $application)
     {
-        $app = $this->queryFor($request->user())->findOrFail($application->id);
+        $result = DB::transaction(function () use ($request, $application) {
+            $app = $this->queryFor($request->user())
+                ->lockForUpdate()
+                ->findOrFail($application->id);
 
-        abort_unless($app->status === 'accepted', 422, 'Hanya peserta dengan status aktif yang dapat diselesaikan.');
+            if ($app->status === 'completed') {
+                return 'completed';
+            }
 
-        DB::transaction(function () use ($app) {
+            if ($app->status !== 'accepted') {
+                return 'invalid';
+            }
+
             $app->update([
                 'status' => 'completed',
                 'end_date' => $app->end_date && $app->end_date->isPast() ? $app->end_date : now()->toDateString(),
             ]);
+
+            return 'ok';
         });
 
-        return back()->with('success', 'Peserta PKL berhasil diselesaikan. Kuota bidang telah diperbarui.');
+        if ($result === 'completed') {
+            return back()->with('info', 'Peserta sudah diselesaikan.');
+        }
+
+        if ($result === 'invalid') {
+            return back()->with('error', 'Hanya peserta dengan status aktif yang dapat diselesaikan.');
+        }
+
+        return back()->with('success', 'Peserta PKL berhasil diselesaikan.');
     }
 
     public function walkInCreate(Request $request)
@@ -254,12 +281,13 @@ class AdminApplicationController extends Controller
         ]);
 
         $divisionId = (int) $request->input('division_id');
+        $division = $this->divisionQuery($request->user())->findOrFail($divisionId);
         $startDate = (string) $request->input('start_date');
         $endDate = (string) $request->input('end_date');
         $requiredSlots = max(1, (int) $request->input('required_slots', 1));
 
         $result = Application::checkPeriodAvailability(
-            $divisionId,
+            $division->id,
             $startDate,
             $endDate,
             $requiredSlots
@@ -289,6 +317,9 @@ class AdminApplicationController extends Controller
         Application::syncCompletedApplications();
 
         $division = $this->divisionQuery($request->user())->findOrFail($data['division_id']);
+        $position = ! empty($data['position_id'])
+            ? $division->positions()->findOrFail($data['position_id'])
+            : $division->positions()->orderBy('id')->first();
         $check = Application::checkPeriodAvailability(
             $division->id,
             $data['start_date'],
@@ -302,7 +333,7 @@ class AdminApplicationController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($data, $division, $request) {
+        DB::transaction(function () use ($data, $division, $position, $request) {
             $user = User::create([
                 'name' => $data['name'],
                 'email' => 'walkin+'.Str::uuid().'@pkl.local',
@@ -311,13 +342,10 @@ class AdminApplicationController extends Controller
                 'tipe_pendaftaran' => 'individu',
             ]);
 
-            $positionId = $data['position_id']
-                ?? $division->positions()->orderBy('id')->value('id');
-
             $application = Application::create([
                 'user_id' => $user->id,
                 'division_id' => $division->id,
-                'position_id' => $positionId,
+                'position_id' => $position?->id,
                 'start_date' => $data['start_date'],
                 'end_date' => $data['end_date'],
                 'status' => 'accepted',
@@ -348,14 +376,14 @@ class AdminApplicationController extends Controller
             }
         });
 
-        return to_route('admin.peserta.index')->with('success', 'Peserta walk-in berhasil diregistrasikan.');
+        return to_route('admin.peserta.index')->with('success', 'Peserta berhasil didaftarkan.');
     }
 
     private function queryFor($user)
     {
         $query = $user->agency_id
-            ? Application::query()->whereHas('division', fn ($query) => $query->where('agency_id', $user->agency_id))
-            : Application::query()->whereHas('division', fn ($query) => $query->whereNull('agency_id'));
+            ? Application::query()->whereHas('division', fn ($query) => $query->where('agency_id', $user->agency_id)->whereHas('agency'))
+            : Application::query()->whereHas('division', fn ($query) => $query->whereNull('agency_id')->whereHas('agency'));
 
         return $query->excludeDummy();
     }
@@ -363,7 +391,7 @@ class AdminApplicationController extends Controller
     private function divisionQuery($user)
     {
         return $user->agency_id
-            ? Division::query()->where('agency_id', $user->agency_id)
-            : Division::query()->whereNull('agency_id');
+            ? Division::query()->where('agency_id', $user->agency_id)->whereHas('agency')
+            : Division::query()->whereNull('agency_id')->whereHas('agency');
     }
 }

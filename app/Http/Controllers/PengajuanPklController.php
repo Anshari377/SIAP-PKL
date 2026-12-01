@@ -17,12 +17,13 @@ class PengajuanPklController extends Controller
 
         $activeApplication = Application::where('user_id', $request->user()->id)
             ->whereIn('status', ['pending', 'accepted', 'revision'])
-            ->with('division')
+            ->with('division.agency')
             ->latest()
             ->first();
 
         $divisions = Division::query()
-            ->with('positions:id,division_id,nama')
+            ->whereHas('agency')
+            ->with(['agency', 'positions:id,division_id,nama'])
             ->orderBy('nama')
             ->get()
             ->map(function (Division $division) {
@@ -37,7 +38,7 @@ class PengajuanPklController extends Controller
                 return [
                     'id' => $division->id,
                     'nama' => $division->nama,
-                    'instansi' => $division->instansi,
+                    'instansi' => $division->agency?->name ?? '',
                     'kuota' => $division->quota,
                     'kuota_terisi' => $occupied,
                     'kuota_sisa' => max(0, $division->quota - $occupied),
@@ -56,7 +57,7 @@ class PengajuanPklController extends Controller
                 'id' => $activeApplication->id,
                 'status' => $activeApplication->status,
                 'division_nama' => $activeApplication->division?->nama ?? '-',
-                'instansi' => $activeApplication->division?->instansi ?? '-',
+                'instansi' => $activeApplication->division?->agency?->name ?? '-',
                 'created_at' => $activeApplication->created_at?->format('d M Y'),
             ] : null,
         ]);
@@ -106,7 +107,7 @@ class PengajuanPklController extends Controller
         $check = Application::checkPeriodAvailability($divisionId, $startDate, $endDate, $requestedSize);
 
         if (! $check['available']) {
-            return response()->json(['message' => 'Kuota tidak mencukupi untuk periode tersebut'], 422);
+            return back()->with('error', 'Kuota tidak mencukupi untuk periode tersebut.')->withInput();
         }
 
         $file = $request->file('document');
@@ -146,12 +147,14 @@ class PengajuanPklController extends Controller
             ]);
         }
 
-        return redirect()->route('pengajuan.index')->with('success', 'Pengajuan PKL berhasil dikirim dan menunggu verifikasi.');
+        return redirect()->route('pengajuan.index')->with('success', 'Pengajuan PKL berhasil dikirim.');
     }
 
     public function reupload(Request $request, Application $application)
     {
-        abort_unless($application->user_id === $request->user()->id && $application->status === 'revision', 403);
+        if ($application->user_id !== $request->user()->id || $application->status !== 'revision') {
+            return back()->with('error', 'Berkas revisi hanya dapat diunggah untuk pengajuan berstatus revisi milik Anda.');
+        }
 
         $request->validate([
             'document' => ['required', 'file', 'mimes:pdf', 'max:5120'],

@@ -15,11 +15,11 @@ class AdminDashboardController extends Controller
         Application::syncCompletedApplications();
 
         $divisionQuery = $request->user()->agency_id
-            ? Division::where('agency_id', $request->user()->agency_id)
-            : Division::whereNull('agency_id');
+            ? Division::where('agency_id', $request->user()->agency_id)->whereHas('agency')
+            : Division::whereNull('agency_id')->whereHas('agency');
         $applicationBaseQuery = $request->user()->agency_id
-            ? Application::whereHas('division', fn ($query) => $query->where('agency_id', $request->user()->agency_id))
-            : Application::whereHas('division', fn ($query) => $query->whereNull('agency_id'));
+            ? Application::whereHas('division', fn ($query) => $query->where('agency_id', $request->user()->agency_id)->whereHas('agency'))
+            : Application::whereHas('division', fn ($query) => $query->whereNull('agency_id')->whereHas('agency'));
         $applicationQuery = $applicationBaseQuery->excludeDummy();
 
         return Inertia::render('Admin/Dashboard', [

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Agency;
 use App\Models\Application;
 use App\Models\Division;
 use App\Models\User;
@@ -14,7 +15,10 @@ class DivisionQuotaDateFilterTest extends TestCase
 
     public function test_quota_calculation_with_date_range_overlap(): void
     {
+        $agency = $this->createAgency();
+
         $division = Division::create([
+            'agency_id' => $agency->id,
             'slug' => 'test-bidang',
             'nama' => 'Teknologi Informasi',
             'kategori' => 'Umum',
@@ -71,7 +75,10 @@ class DivisionQuotaDateFilterTest extends TestCase
 
     public function test_expired_accepted_application_does_not_consume_active_slot(): void
     {
+        $agency = $this->createAgency();
+
         $division = Division::create([
+            'agency_id' => $agency->id,
             'slug' => 'expiring-bidang',
             'nama' => 'Administrasi',
             'kategori' => 'Umum',
@@ -114,7 +121,10 @@ class DivisionQuotaDateFilterTest extends TestCase
 
     public function test_completed_application_does_not_consume_active_slot_even_if_status_is_not_accepted(): void
     {
+        $agency = $this->createAgency();
+
         $division = Division::create([
+            'agency_id' => $agency->id,
             'slug' => 'completed-bidang',
             'nama' => 'Humas',
             'kategori' => 'Umum',
@@ -142,5 +152,13 @@ class DivisionQuotaDateFilterTest extends TestCase
 
         $this->assertEquals(0, $divData['terisi_total']);
         $this->assertEquals(2, $divData['sisa_total']);
+    }
+
+    private function createAgency(): Agency
+    {
+        return Agency::create([
+            'name' => 'Diskominfo Samarinda',
+            'type' => 'government',
+        ]);
     }
 }

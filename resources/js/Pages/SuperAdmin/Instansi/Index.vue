@@ -1,6 +1,6 @@
 <script setup>
 import SuperAdminLayout from '@/Layouts/SuperAdminLayout.vue';
-import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3';
+import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 
 const props = defineProps({
@@ -10,7 +10,6 @@ const props = defineProps({
     },
 });
 
-const page = usePage();
 const search = ref('');
 const tipeFilter = ref('');
 
@@ -97,11 +96,6 @@ const confirmDelete = (item) => {
 <template>
     <Head title="Manajemen Instansi" />
     <SuperAdminLayout title="Manajemen Instansi">
-        <!-- Success Alert -->
-        <div v-if="page.props.flash?.success" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 shadow-sm flex items-center justify-between">
-            <span>{{ page.props.flash.success }}</span>
-        </div>
-
         <!-- Header Action -->
         <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>

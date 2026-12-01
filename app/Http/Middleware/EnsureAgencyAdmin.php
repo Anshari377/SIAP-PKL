@@ -24,6 +24,8 @@ class EnsureAgencyAdmin
             abort(403, 'Anda tidak memiliki akses ke halaman ini.');
         }
 
+        abort_if(! $user->agency_id, 404);
+
         return $next($request);
     }
 }

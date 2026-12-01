@@ -17,7 +17,7 @@ class EnsureOnboarded
         }
 
         if ($user->hasRole('agency_admin')) {
-            return redirect()->route('admin.dashboard');
+            abort(404);
         }
 
         if ($user->hasRole('super_admin')) {

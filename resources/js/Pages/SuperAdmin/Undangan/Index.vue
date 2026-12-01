@@ -1,6 +1,6 @@
 <script setup>
 import SuperAdminLayout from '@/Layouts/SuperAdminLayout.vue';
-import { Head, useForm, usePage, router } from '@inertiajs/vue3';
+import { Head, useForm, router } from '@inertiajs/vue3';
 import { watch } from 'vue';
 
 const props = defineProps({
@@ -13,8 +13,6 @@ const props = defineProps({
         default: () => [],
     },
 });
-
-const page = usePage();
 
 const form = useForm({
     agency_id: props.instansiList.length > 0 ? props.instansiList[0].id : '',
@@ -61,11 +59,6 @@ const batalkanUndangan = (item) => {
         <div class="mb-6">
             <h2 class="font-display text-xl font-bold text-ink-900">Undang Admin Instansi</h2>
             <p class="mt-1 text-sm text-ink-500">Kirim undangan ke calon admin untuk mengelola portal instansi.</p>
-        </div>
-
-        <!-- Success Alert -->
-        <div v-if="page.props.flash?.success" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 shadow-sm">
-            {{ page.props.flash.success }}
         </div>
 
         <!-- Form Undangan -->

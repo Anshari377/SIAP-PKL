@@ -59,11 +59,11 @@ class GoogleAuthController extends Controller
 
         // Redirect sesuai role
         if ($user->hasRole('super_admin')) {
-            return redirect()->route('superadmin.dashboard');
+            return redirect()->route('superadmin.dashboard')->with('success', 'Berhasil masuk dengan Google.');
         } elseif ($user->hasRole('agency_admin')) {
-            return redirect()->route('admin.dashboard');
+            return redirect()->route('admin.dashboard')->with('success', 'Berhasil masuk dengan Google.');
         }
 
-        return redirect()->route('home');
+        return redirect()->route('home')->with('success', 'Berhasil masuk dengan Google.');
     }
 }

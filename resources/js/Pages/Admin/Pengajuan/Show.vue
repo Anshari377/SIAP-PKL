@@ -39,6 +39,8 @@ watch([suratBalasanError, formError], ([suratBalasanErr, formErr]) => {
 });
 
 const handleApprove = () => {
+    if (statusForm.processing) return;
+
     if (!statusForm.surat_balasan) {
         statusForm.clearErrors();
         statusForm.setError('surat_balasan', 'Surat balasan wajib diunggah sebelum menerima pengajuan.');
@@ -51,6 +53,8 @@ const handleApprove = () => {
 };
 
 const handleReject = () => {
+    if (statusForm.processing) return;
+
     if (!statusForm.surat_balasan) {
         statusForm.clearErrors();
         statusForm.setError('surat_balasan', 'Surat balasan wajib diunggah sebelum menolak pengajuan.');
@@ -82,6 +86,8 @@ const selectSuratBalasan = (event) => {
 };
 
 const submitRevision = () => {
+    if (revisionForm.processing) return;
+
     if (!revisionForm.catatan_revisi.trim()) {
         revisionError.value = 'Catatan revisi wajib diisi.';
         return;
@@ -337,7 +343,7 @@ const submitRevision = () => {
                 </div>
 
                 <div class="flex items-center justify-end gap-3">
-                    <button type="button" @click="showRevisionModal = false" class="btn-secondary text-xs">Batal</button>
+                    <button type="button" @click="showRevisionModal = false" :disabled="revisionForm.processing" class="btn-secondary text-xs">Batal</button>
                     <button type="button" @click="submitRevision" :disabled="revisionForm.processing" class="btn-warning text-xs">
                         {{ revisionForm.processing ? 'Mengirim...' : 'Kirim Permintaan Revisi' }}
                     </button>

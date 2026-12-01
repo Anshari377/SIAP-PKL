@@ -17,12 +17,6 @@ use App\Http\Controllers\SuperAdmin\SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\SuperAdminInstansiController;
 use App\Http\Controllers\SuperAdmin\UndanganController;
 
-Route::middleware(['auth', 'role:super-admin']) // sesuaikan middleware role-mu
-    ->prefix('super-admin')
-    ->group(function () {
-        Route::get('/audit-log', [AuditLogController::class, 'index'])->name('super-admin.audit-log');
-    });
-
 Route::get('/', fn () => redirect()->route('katalog.index'));
 
 // Public Catalog (accessible without login / guest)
@@ -35,7 +29,9 @@ Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->
 
 // Auth routes (requires authentication)
 Route::middleware('auth')->group(function () {
-    Route::get('/pengajuan/{application}/surat-balasan', [PengajuanPklController::class, 'suratBalasan'])->name('pengajuan.surat-balasan');
+    Route::get('/pengajuan/{application}/surat-balasan', [PengajuanPklController::class, 'suratBalasan'])
+        ->middleware('ensure.onboarded')
+        ->name('pengajuan.surat-balasan');
 
     // Student Portal Routes (hanya user ber-role 'student')
     Route::middleware('ensure.onboarded')->group(function () {
