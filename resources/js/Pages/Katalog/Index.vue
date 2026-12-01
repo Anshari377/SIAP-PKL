@@ -110,7 +110,7 @@ const resetFilters = () => {
         <section class="bg-gradient-to-br from-forest-950 via-forest-900 to-forest-800 text-white">
             <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
                 <p class="text-xs font-semibold uppercase tracking-widest text-gold-400">
-                    SIAP-PKL · Dinas Komunikasi dan Informatika Provinsi Kalimantan Timur
+                    SIAP-PKL · Dinas Komunikasi dan Informatika Samarinda Kota.
                 </p>
                 <h1 class="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
                     Katalog Bidang Praktik Kerja Lapangan

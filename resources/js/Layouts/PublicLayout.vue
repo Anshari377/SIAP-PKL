@@ -35,7 +35,7 @@ import { Link } from '@inertiajs/vue3';
         <!-- Public Footer -->
         <footer class="border-t border-ink-300/40 bg-white/60 py-6">
             <div class="mx-auto max-w-6xl px-4 text-center text-xs text-ink-500 sm:px-6">
-                © 2026 Dinas Komunikasi dan Informatika Provinsi Kalimantan Timur
+                © 2026 Dinas Komunikasi dan Informatika Samarinda Kota. All rights reserved.
             </div>
         </footer>
     </div>
